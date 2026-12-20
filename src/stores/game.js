@@ -20,7 +20,16 @@ export const useGameStore = defineStore('game', {
   },
   actions: {
     addMove(name) {
-      this.moves = addMoveUtil(this.moves, name)
+      const normalizedName = name?.trim()
+      if (normalizedName) {
+        const duplicate = this.moves.some(move =>
+          move.name.toLowerCase() === normalizedName.toLowerCase()
+        )
+        if (duplicate) {
+          throw new Error('Move name already exists')
+        }
+      }
+      this.moves = addMoveUtil(this.moves, normalizedName || undefined)
     },
     removeMove(id) {
       this.moves = removeMoveUtil(this.moves, id)
