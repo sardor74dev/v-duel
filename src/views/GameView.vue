@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useGameStore } from '../stores/game'
+import AIHelpBot from '@/components/AIHelpBot.vue'
 
 const gameStore = useGameStore()
 const moveSymbols = ['◈', '✦', '⬡', '⌁', '✧', '◉', '⌘']
@@ -234,6 +235,7 @@ onMounted(async () => {
         </RouterLink>
       </div>
     </section>
+    <AIHelpBot :moves="gameStore.moves" />
     <p class="game-footnote">
       <span aria-hidden="true">✦</span>
       Every round is a fresh read of the room.
