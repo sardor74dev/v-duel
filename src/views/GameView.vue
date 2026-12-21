@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 
 const gameStore = useGameStore()
@@ -38,13 +38,28 @@ function symbolForMove(move) {
   return moveSymbols[index % moveSymbols.length] || '◈'
 }
 
-onMounted(() => {
+const verificationLoading = ref(false)
+const verificationError = ref('')
+
+async function verifyRound() {
+    verificationLoading.value = true
+    verificationError.value = ''
+    try {
+        await gameStore.verifyRound()
+    } catch (error) {
+        verificationError.value = error.message
+    } finally {
+        verificationLoading.value = false
+    }
+}
+
+onMounted(async () => {
   if (
     !gameStore.result &&
     gameStore.isValidConfiguration &&
     (!gameStore.isRoundActive || !roundMatchesMoves.value)
   ) {
-    gameStore.startRound()
+    await gameStore.startRound()
   }
 })
 </script>
@@ -67,7 +82,25 @@ onMounted(() => {
         </div>
       </div>
     </section>
-
+    <section
+      v-if="gameStore.commitmentHash"
+      class="commitment-panel"
+      aria-label="Computer commitment"
+    >
+      <div class="commitment-heading">
+        <span>COMPUTER COMMITMENT</span>
+        <span class="commitment-status">
+          {{ gameStore.isRevealed ? 'REVEALED' : 'SEALED' }}
+        </span>
+      </div>
+      <p class="commitment-description">
+        The computer has committed to its move. Its secret will be revealed
+        after your choice.
+      </p>
+      <code class="commitment-hash">
+        {{ gameStore.commitmentHash }}
+      </code>
+    </section>
     <section class="arena-board" aria-label="Choose a move">
       <div class="board-topline">
         <span>YOUR NEXT MOVE</span>
@@ -76,7 +109,6 @@ onMounted(() => {
           ROUND COMPLETE
         </span>
       </div>
-
       <div class="move-grid" role="group" aria-label="Available moves">
         <button
           v-for="(move, index) in availableMoves"
@@ -94,7 +126,6 @@ onMounted(() => {
           <span class="move-index">{{ String(index + 1).padStart(2, '0') }}</span>
         </button>
       </div>
-
       <div
         v-if="gameStore.result"
         class="result-panel"
@@ -130,6 +161,48 @@ onMounted(() => {
             <strong>{{ computerMove?.name }}</strong>
           </div>
         </div>
+        <div v-if="gameStore.isRevealed" class="verification-panel">
+        <div class="verification-heading">
+          <span>FAIR PLAY PROOF</span>
+          <span>REVEALED</span>
+        </div>
+        <div class="verification-data">
+          <div class="verification-field">
+            <span>COMPUTER MOVE ID</span>
+            <code>{{ gameStore.computerMoveId }}</code>
+          </div>
+          <div class="verification-field">
+            <span>SECRET KEY</span>
+            <code>{{ gameStore.secretKey }}</code>
+          </div>
+          <div class="verification-field">
+            <span>NONCE</span>
+            <code>{{ gameStore.nonce }}</code>
+          </div>
+        </div>
+        <button
+          class="verify-button"
+          :disabled="verificationLoading"
+          @click="verifyRound"
+        >
+          {{ verificationLoading ? 'Verifying...' : 'Verify fairness' }}
+        </button>
+        <div
+          v-if="gameStore.verificationResult !== null"
+          class="verification-result"
+          :class="gameStore.verificationResult ? 'verification-success' : 'verification-failed'"
+          aria-live="polite"
+        >
+          {{
+            gameStore.verificationResult
+              ? '✓ Verification successful. The commitment is valid.'
+              : '✕ Verification failed. The commitment does not match.'
+          }}
+        </div>
+        <p v-if="verificationError" class="verification-error">
+          {{ verificationError }}
+        </p>
+        </div>
         <button
           class="play-again-button"
           :disabled="!gameStore.isValidConfiguration"
@@ -143,7 +216,6 @@ onMounted(() => {
           Play again
         </button>
       </div>
-
       <div v-else class="ready-state" aria-live="polite">
         <span class="ready-icon" aria-hidden="true">↗</span>
         <div>
@@ -162,7 +234,6 @@ onMounted(() => {
         </RouterLink>
       </div>
     </section>
-
     <p class="game-footnote">
       <span aria-hidden="true">✦</span>
       Every round is a fresh read of the room.
@@ -559,6 +630,121 @@ h1 {
 .game-footnote span {
   margin-right: 5px;
   color: #9287ef;
+}
+
+
+.commitment-panel,
+.verification-panel {
+  border: 1px solid var(--border-color, #343740);
+  border-radius: 14px;
+  background: var(--card-bg, #22252d);
+  padding: 20px;
+}
+
+.commitment-panel {
+  margin-bottom: 24px;
+}
+
+.commitment-heading,
+.verification-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary, #969ba6);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.commitment-status,
+.verification-heading > span:last-child {
+  color: #8175f5;
+}
+
+.commitment-description {
+  margin: 12px 0;
+  color: var(--text-secondary, #969ba6);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.commitment-hash,
+.verification-field code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #a99fff;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.commitment-hash {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--secondary-bg, #191c23);
+}
+
+.verification-panel {
+  margin-top: 24px;
+  text-align: left;
+}
+
+.verification-data {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.verification-field > span {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--text-secondary, #969ba6);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.verification-field code {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--secondary-bg, #191c23);
+}
+
+.verify-button {
+  margin-top: 20px;
+  padding: 11px 18px;
+  border: 1px solid #8175f5;
+  border-radius: 8px;
+  background: #8175f5;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.verify-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.verification-result,
+.verification-error {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.verification-success {
+  background: rgb(113 201 167 / 10%);
+  color: #71c9a7;
+}
+
+.verification-failed,
+.verification-error {
+  background: rgb(220 100 100 / 10%);
+  color: #e58a8a;
 }
 
 @keyframes result-enter {
