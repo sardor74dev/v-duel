@@ -1,15 +1,5 @@
 @import 'tailwindcss';
 
-@theme {
-  --color-arena: #111318;
-  --color-panel: #191c23;
-  --color-card: #22252d;
-  --color-accent: #8175f5;
-  --color-cyan: #49c6e5;
-  --color-ink: #f1f1f2;
-  --color-muted: #969ba6;
-}
-
 :root {
   font-family:
     Inter,
@@ -25,8 +15,6 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-optical-sizing: auto;
-  font-weight: 400;
 }
 
 * {
@@ -53,20 +41,19 @@ input:focus-visible {
 }
 
 .app-shell {
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
 .site-header {
-  position: relative;
-  z-index: 1;
   border-bottom: 1px solid #343740;
   background: #111318;
 }
 
 .site-header-inner {
-  width: min(1120px, calc(100% - 48px));
-  height: 76px;
+  width: min(960px, calc(100% - 40px));
+  height: 64px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -74,61 +61,33 @@ input:focus-visible {
 }
 
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
   color: #f1f1f2;
   text-decoration: none;
-  font-size: 13px;
-  font-weight: 750;
-  letter-spacing: 0.1em;
-}
-
-.brand-light {
-  color: #969ba6;
-  font-weight: 550;
-}
-
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #343740;
-  border-radius: 10px;
-  background: #22252d;
-}
-
-.brand-mark svg {
-  width: 23px;
-  stroke: #a69cff;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.6;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .main-nav {
-  height: 100%;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
 }
 
 .nav-link {
-  min-height: 40px;
-  padding: 0 15px;
+  min-height: 36px;
+  padding: 0 10px;
   display: inline-flex;
   align-items: center;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 6px;
   color: #969ba6;
   text-decoration: none;
   font-size: 13px;
-  font-weight: 550;
   transition:
-    color 160ms ease,
-    background 160ms ease,
-    border-color 160ms ease;
+    color 120ms ease,
+    background 120ms ease,
+    border-color 120ms ease;
 }
 
 .nav-link:hover {
@@ -137,50 +96,18 @@ input:focus-visible {
 }
 
 .nav-link-active {
-  border-color: #49445f;
-  color: #c3bcff;
-  background: #252432;
-}
-
-.site-footer {
-  width: min(1120px, calc(100% - 48px));
-  margin: auto auto 0;
-  padding: 27px 0 22px;
-  display: flex;
-  justify-content: space-between;
-  color: #666a78;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-}
-
-.site-footer span:last-child {
-  letter-spacing: 0.02em;
-  text-transform: none;
+  border-color: #343740;
+  color: #f1f1f2;
+  background: #22252d;
 }
 
 @media (max-width: 540px) {
-  .site-header-inner,
-  .site-footer {
-    width: calc(100% - 32px);
-  }
-
   .site-header-inner {
-    height: 68px;
+    width: calc(100% - 32px);
+    height: 56px;
   }
 
   .nav-link {
-    min-height: 42px;
-    padding: 0 11px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    min-height: 40px;
   }
 }

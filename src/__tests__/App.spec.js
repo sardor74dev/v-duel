@@ -16,8 +16,7 @@ describe('App', () => {
       },
     })
 
-    expect(wrapper.text()).toContain('RPS')
-    expect(wrapper.text()).toContain('ARENA')
+    expect(wrapper.text()).toContain('v-duel')
     expect(wrapper.text()).toContain('Game')
     expect(wrapper.text()).toContain('Settings')
   })

@@ -1,4 +1,3 @@
-
 <script setup>
 import { ref } from 'vue'
 import { sendMessage } from '@/services/aiService'
@@ -15,7 +14,7 @@ const props = defineProps({
 const messages = ref([
   {
     role: 'assistant',
-    content: 'Hi! I am your game assistant. Ask me anything about the rules, game mechanics, or fairness verification.',
+    content: 'Ask a question about the rules or fairness.',
   },
 ])
 
@@ -58,37 +57,28 @@ function renderMarkdown(content) {
 </script>
 
 <template>
-  <section class="rounded-xl border border-[#343740] bg-[#191C23] p-5">
-    <div class="mb-4">
-      <h2 class="text-lg font-semibold text-[#F1F1F2]">
-        AI Help Bot
-      </h2>
+  <section class="border-t border-[#343740] pt-5">
+    <h2 class="mb-3 text-sm font-semibold text-[#F1F1F2]">Help</h2>
 
-      <p class="mt-1 text-sm text-[#969BA6]">
-        Ask questions about the game and its mechanics.
-      </p>
-    </div>
-
-    <div class="mb-4 flex max-h-80 min-h-40 flex-col gap-3 overflow-y-auto">
+    <div class="mb-3 flex max-h-64 min-h-24 flex-col gap-2 overflow-y-auto">
       <div
         v-for="(message, index) in messages"
         :key="index"
-        class="max-w-[60%] rounded-lg px-4 py-3 text-sm leading-relaxed"
-        :class="message.role === 'user'
-          ? 'ml-auto bg-[#8175F5] text-white'
-          : 'mr-auto bg-[#22252D] text-[#F1F1F2]'"
+        class="max-w-[80%] rounded-md px-3 py-2 text-sm leading-relaxed"
+        :class="
+          message.role === 'user'
+            ? 'ml-auto bg-[#8175F5] text-white'
+            : 'mr-auto bg-[#22252D] text-[#F1F1F2]'
+        "
       >
-        <div
-          class="markdown-content"
-          v-html="renderMarkdown(message.content)"
-        ></div>
-    </div>
+        <div class="markdown-content" v-html="renderMarkdown(message.content)"></div>
+      </div>
 
       <div
         v-if="isLoading"
-        class="mr-auto rounded-lg bg-[#22252D] px-4 py-3 text-sm text-[#969BA6]"
+        class="mr-auto rounded-md bg-[#22252D] px-3 py-2 text-sm text-[#969BA6]"
       >
-        AI is thinking...
+        Thinking...
       </div>
     </div>
 
@@ -96,22 +86,19 @@ function renderMarkdown(content) {
       {{ error }}
     </p>
 
-    <form
-      class="flex gap-2"
-      @submit.prevent="handleSend"
-    >
+    <form class="flex gap-2" @submit.prevent="handleSend">
       <input
         v-model="input"
         type="text"
         maxlength="1000"
         placeholder="Ask something..."
         :disabled="isLoading"
-        class="min-w-0 flex-1 rounded-lg border border-[#343740] bg-[#22252D] px-4 py-3 text-sm text-[#F1F1F2] outline-none placeholder:text-[#777D89] focus:border-[#8175F5] disabled:opacity-50"
+        class="min-w-0 flex-1 rounded-md border border-[#343740] bg-[#22252D] px-3 py-2.5 text-sm text-[#F1F1F2] outline-none placeholder:text-[#777D89] focus:border-[#8175F5] disabled:opacity-50"
       />
       <button
         type="submit"
         :disabled="!input.trim() || isLoading"
-        class="rounded-lg bg-[#8175F5] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#7165E5] disabled:cursor-not-allowed disabled:opacity-40"
+        class="rounded-md bg-[#8175F5] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#7165E5] disabled:cursor-not-allowed disabled:opacity-40"
       >
         Send
       </button>
