@@ -89,7 +89,7 @@ onMounted(async () => {
         </button>
       </div>
 
-      <div class="moves-result">
+      <div class="moves-result sm:max-w-[25%]">
         <div>
           <span>You</span>
           <strong>{{ playerMove?.name }}</strong>
@@ -213,15 +213,15 @@ onMounted(async () => {
 }
 
 .result-win {
-  border-left: 3px solid #8175f5;
+  border-left: 3px solid green;
 }
 
 .result-lose {
-  border-left: 3px solid #343740;
+  border-left: 3px solid red;
 }
 
 .result-draw {
-  border-left: 3px solid #969ba6;
+  border-left: 3px solid yellow;
 }
 
 .result-top {
