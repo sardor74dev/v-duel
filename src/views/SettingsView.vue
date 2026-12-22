@@ -1,12 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import draggableComponent from 'vuedraggable'
 
 const gameStore = useGameStore()
 const newMoveName = ref('')
 const errorMessage = ref('')
-const isOddCount = computed(() => gameStore.moves.length % 2 === 1)
 
 function handleAddMove() {
   try {
@@ -48,9 +47,6 @@ function handleRenameMove(id, name, event) {
     <div v-if="!gameStore.isValidConfiguration" class="configuration-warning" role="status">
       Use at least 3 moves and an odd number of moves. You have {{ gameStore.moves.length }}.
     </div>
-    <div v-else-if="!isOddCount" class="configuration-warning" role="status">
-      Move count must be odd.
-    </div>
 
     <draggable-component
       v-model="gameStore.moves"
@@ -62,14 +58,7 @@ function handleRenameMove(id, name, event) {
     >
       <template #item="{ element, index }">
         <div class="move-row">
-          <button
-            class="drag-handle"
-            type="button"
-            title="Drag to reorder"
-            aria-label="Drag to reorder"
-          >
-            ::
-          </button>
+          <span class="drag-handle" title="Drag to reorder" aria-hidden="true"> :: </span>
           <span class="row-index">{{ index + 1 }}</span>
           <label class="sr-only" :for="`move-${element.id}`">Move {{ index + 1 }} name</label>
           <input
@@ -173,6 +162,9 @@ function handleRenameMove(id, name, event) {
 }
 
 .drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 36px;
   border: 0;

@@ -8,13 +8,13 @@ const router = createRouter({
     {
       path: '/',
       name: 'game',
-      component: GameView
+      component: GameView,
     },
     {
       path: '/settings',
       name: 'settings',
-      component: SettingsView
-    }
+      component: SettingsView,
+    },
   ],
 })
 

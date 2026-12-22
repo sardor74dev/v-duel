@@ -15,9 +15,7 @@ const roundMatchesMoves = computed(
 )
 
 const availableMoves = computed(() =>
-  gameStore.isRoundActive && gameStore.isValidConfiguration
-    ? gameStore.roundMoves
-    : gameStore.moves,
+  gameStore.isRoundActive ? gameStore.roundMoves : gameStore.moves,
 )
 
 const playerMove = computed(() =>

@@ -118,14 +118,4 @@ function renderMarkdown(content) {
 .markdown-content :deep(p:last-child) {
   margin-bottom: 0;
 }
-
-/* .markdown-content :deep(ul),
-.markdown-content :deep(ol) {
-  margin: 0.5rem 0;
-  padding-left: 1.5rem;
-}
-
-.markdown-content :deep(li) {
-  margin: 0.25rem 0;
-} */
 </style>

@@ -4,23 +4,20 @@ import {
   addMove as addMoveUtil,
   removeMove as removeMoveUtil,
   reorderMoves as reorderMovesUtil,
-  validateMoves as validateMovesUtil
+  validateMoves as validateMovesUtil,
+  hasDuplicateMoveName,
 } from '@/utils/moveManager'
 
 import { getGameResult } from '@/utils/gameRules'
 
-import {
-  generateSecureIndex,
-  createCommitment,
-  verifyCommitment
-} from '@/utils/crypto'
+import { generateSecureIndex, createCommitment, verifyCommitment } from '@/utils/crypto'
 
 export const useGameStore = defineStore('game', {
   state: () => ({
     moves: [
       { id: 'rock', name: 'Rock' },
       { id: 'paper', name: 'Paper' },
-      { id: 'scissors', name: 'Scissors' }
+      { id: 'scissors', name: 'Scissors' },
     ],
 
     roundMoves: [],
@@ -31,18 +28,16 @@ export const useGameStore = defineStore('game', {
     result: null,
 
     isRoundActive: false,
-    isPreparingRound: false,
-
     commitmentHash: null,
     secretKey: null,
     nonce: null,
 
     isRevealed: false,
-    verificationResult: null
+    verificationResult: null,
   }),
 
   getters: {
-    isValidConfiguration: (state) => validateMovesUtil(state.moves)
+    isValidConfiguration: (state) => validateMovesUtil(state.moves),
   },
 
   actions: {
@@ -50,11 +45,7 @@ export const useGameStore = defineStore('game', {
       const normalizedName = name?.trim()
 
       if (normalizedName) {
-        const duplicate = this.moves.some(move =>
-          move.name.toLowerCase() === normalizedName.toLowerCase()
-        )
-
-        if (duplicate) {
+        if (hasDuplicateMoveName(this.moves, normalizedName)) {
           throw new Error('Move name already exists')
         }
       }
@@ -72,19 +63,11 @@ export const useGameStore = defineStore('game', {
       if (!name) {
         throw new Error('Move name cannot be empty')
       }
-
-      const duplicate = this.moves.some(move =>
-        move.id !== id &&
-        move.name.toLowerCase() === name.toLowerCase()
-      )
-
-      if (duplicate) {
+      if (hasDuplicateMoveName(this.moves, name, id)) {
         throw new Error('Move name already exists')
       }
 
-      this.moves = this.moves.map(move =>
-        move.id === id ? { ...move, name } : move
-      )
+      this.moves = this.moves.map((move) => (move.id === id ? { ...move, name } : move))
     },
 
     reorderMoves(fromIndex, toIndex) {
@@ -97,59 +80,43 @@ export const useGameStore = defineStore('game', {
       }
 
       this.isRoundActive = false
-      this.isPreparingRound = true
+      this.playerMoveId = null
+      this.computerMoveId = null
+      this.result = null
+      this.commitmentHash = null
+      this.secretKey = null
+      this.nonce = null
+      this.isRevealed = false
+      this.verificationResult = null
 
-      try {
-        const roundMoves = this.moves.map(move => ({ ...move }))
-        const moveIds = roundMoves.map(move => move.id)
+      const roundMoves = this.moves.map((move) => ({ ...move }))
+      const moveIds = roundMoves.map((move) => move.id)
 
-        const computerIndex = generateSecureIndex(roundMoves.length)
-        const computerMoveId = moveIds[computerIndex]
+      const computerIndex = generateSecureIndex(roundMoves.length)
+      const computerMoveId = moveIds[computerIndex]
 
-        const commitment = await createCommitment(
-          computerMoveId,
-          moveIds
-        )
+      const commitment = await createCommitment(computerMoveId, moveIds)
 
-        this.roundMoves = roundMoves
-        this.roundMoveIds = moveIds
-
-        this.computerMoveId = computerMoveId
-        this.playerMoveId = null
-        this.result = null
-
-        this.commitmentHash = commitment.hash
-        this.secretKey = commitment.key
-        this.nonce = commitment.nonce
-
-        this.isRevealed = false
-        this.verificationResult = null
-
-        this.isRoundActive = true
-      } finally {
-        this.isPreparingRound = false
-      }
+      this.roundMoves = roundMoves
+      this.roundMoveIds = moveIds
+      this.computerMoveId = computerMoveId
+      this.commitmentHash = commitment.hash
+      this.secretKey = commitment.key
+      this.nonce = commitment.nonce
+      this.isRoundActive = true
     },
 
     async playMove(playerMoveId) {
       if (!this.isRoundActive) throw new Error('No active round')
 
-      const playerIndex = this.roundMoves.findIndex(
-        move => move.id === playerMoveId
-      )
+      const playerIndex = this.roundMoves.findIndex((move) => move.id === playerMoveId)
 
-      const computerIndex = this.roundMoves.findIndex(
-        move => move.id === this.computerMoveId
-      )
+      const computerIndex = this.roundMoves.findIndex((move) => move.id === this.computerMoveId)
 
       if (playerIndex === -1) throw new Error('Invalid player move')
 
       this.playerMoveId = playerMoveId
-      this.result = getGameResult(
-        playerIndex,
-        computerIndex,
-        this.roundMoves.length
-      )
+      this.result = getGameResult(playerIndex, computerIndex, this.roundMoves.length)
 
       this.isRoundActive = false
       this.isRevealed = true
@@ -166,10 +133,10 @@ export const useGameStore = defineStore('game', {
         moveIds: this.roundMoveIds,
         nonce: this.nonce,
         key: this.secretKey,
-        expectedHash: this.commitmentHash
+        expectedHash: this.commitmentHash,
       })
 
       return this.verificationResult
-    }
-  }
+    },
+  },
 })

@@ -8,11 +8,11 @@ export async function sendMessage(message, moves) {
     },
     body: JSON.stringify({
       message,
-      moves: moves.map(move => move.name),
+      moves: moves.map((move) => move.name),
     }),
   })
 
-  const data = await response.json()
+  const data = await response.json().catch(() => ({}))
 
   if (!response.ok) {
     throw new Error(data.error || 'Failed to get AI response')
