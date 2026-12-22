@@ -1,5 +1,5 @@
 const AI_API_URL = import.meta.env.VITE_AI_API_URL
-console.log('AI API URL:', AI_API_URL)
+
 export async function sendMessage(message, moves) {
   const response = await fetch(AI_API_URL, {
     method: 'POST',
