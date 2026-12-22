@@ -1,4 +1,4 @@
-const AI_API_URL = 'http://localhost:8787/api/chat'
+const AI_API_URL = import.meta.env.VITE_AI_API_URL
 
 export async function sendMessage(message, moves) {
   const response = await fetch(AI_API_URL, {
