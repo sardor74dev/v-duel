@@ -131,10 +131,8 @@ export const useGameStore = defineStore('game', {
       }
     },
 
-    playMove(playerMoveId) {
-      if (!this.isRoundActive) {
-        throw new Error('No active round')
-      }
+    async playMove(playerMoveId) {
+      if (!this.isRoundActive) throw new Error('No active round')
 
       const playerIndex = this.roundMoves.findIndex(
         move => move.id === playerMoveId
@@ -144,12 +142,9 @@ export const useGameStore = defineStore('game', {
         move => move.id === this.computerMoveId
       )
 
-      if (playerIndex === -1) {
-        throw new Error('Invalid player move')
-      }
+      if (playerIndex === -1) throw new Error('Invalid player move')
 
       this.playerMoveId = playerMoveId
-
       this.result = getGameResult(
         playerIndex,
         computerIndex,
@@ -157,8 +152,8 @@ export const useGameStore = defineStore('game', {
       )
 
       this.isRoundActive = false
-
       this.isRevealed = true
+      await this.verifyRound()
     },
 
     async verifyRound() {

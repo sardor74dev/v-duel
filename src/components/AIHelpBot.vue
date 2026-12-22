@@ -2,6 +2,8 @@
 <script setup>
 import { ref } from 'vue'
 import { sendMessage } from '@/services/aiService'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 
 const props = defineProps({
   moves: {
@@ -48,6 +50,11 @@ async function handleSend() {
     isLoading.value = false
   }
 }
+
+function renderMarkdown(content) {
+  const html = marked.parse(content)
+  return DOMPurify.sanitize(html)
+}
 </script>
 
 <template>
@@ -66,13 +73,16 @@ async function handleSend() {
       <div
         v-for="(message, index) in messages"
         :key="index"
-        class="max-w-[90%] whitespace-pre-wrap rounded-lg px-4 py-3 text-sm leading-relaxed"
+        class="max-w-[60%] rounded-lg px-4 py-3 text-sm leading-relaxed"
         :class="message.role === 'user'
           ? 'ml-auto bg-[#8175F5] text-white'
           : 'mr-auto bg-[#22252D] text-[#F1F1F2]'"
       >
-        {{ message.content }}
-      </div>
+        <div
+          class="markdown-content"
+          v-html="renderMarkdown(message.content)"
+        ></div>
+    </div>
 
       <div
         v-if="isLoading"
@@ -108,3 +118,27 @@ async function handleSend() {
     </form>
   </section>
 </template>
+
+<style scoped>
+.markdown-content {
+  overflow-wrap: anywhere;
+}
+
+.markdown-content :deep(p) {
+  margin: 0 0 0.5rem;
+}
+
+.markdown-content :deep(p:last-child) {
+  margin-bottom: 0;
+}
+
+/* .markdown-content :deep(ul),
+.markdown-content :deep(ol) {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+.markdown-content :deep(li) {
+  margin: 0.25rem 0;
+} */
+</style>

@@ -163,46 +163,34 @@ onMounted(async () => {
           </div>
         </div>
         <div v-if="gameStore.isRevealed" class="verification-panel">
-        <div class="verification-heading">
-          <span>FAIR PLAY PROOF</span>
-          <span>REVEALED</span>
-        </div>
-        <div class="verification-data">
-          <div class="verification-field">
-            <span>COMPUTER MOVE ID</span>
-            <code>{{ gameStore.computerMoveId }}</code>
+          <div class="verification-heading">
+            <span>FAIR PLAY VERIFICATION</span>
           </div>
-          <div class="verification-field">
-            <span>SECRET KEY</span>
-            <code>{{ gameStore.secretKey }}</code>
+          <p class="verification-description">
+            Check that the computer's move was committed before you made your choice.
+          </p>
+          <div
+            v-if="gameStore.verificationResult === null"
+            class="verification-result"
+            aria-live="polite"
+          >
+            Verifying commitment...
           </div>
-          <div class="verification-field">
-            <span>NONCE</span>
-            <code>{{ gameStore.nonce }}</code>
+          <div
+            v-else
+            class="verification-result"
+            :class="gameStore.verificationResult ? 'verification-success' : 'verification-failed'"
+            aria-live="polite"
+          >
+            {{
+              gameStore.verificationResult
+                ? '✓ Verification successful. The computer kept its commitment.'
+                : '✕ Verification failed. The commitment does not match.'
+            }}
           </div>
-        </div>
-        <button
-          class="verify-button"
-          :disabled="verificationLoading"
-          @click="verifyRound"
-        >
-          {{ verificationLoading ? 'Verifying...' : 'Verify fairness' }}
-        </button>
-        <div
-          v-if="gameStore.verificationResult !== null"
-          class="verification-result"
-          :class="gameStore.verificationResult ? 'verification-success' : 'verification-failed'"
-          aria-live="polite"
-        >
-          {{
-            gameStore.verificationResult
-              ? '✓ Verification successful. The commitment is valid.'
-              : '✕ Verification failed. The commitment does not match.'
-          }}
-        </div>
-        <p v-if="verificationError" class="verification-error">
-          {{ verificationError }}
-        </p>
+          <p v-if="verificationError" class="verification-error">
+            {{ verificationError }}
+          </p>
         </div>
         <button
           class="play-again-button"
@@ -334,6 +322,7 @@ h1 {
   border: 1px solid #343740;
   border-radius: 14px;
   background: #191c23;
+  margin-bottom: 24px;
 }
 
 .board-topline {
@@ -664,7 +653,8 @@ h1 {
   color: #8175f5;
 }
 
-.commitment-description {
+.commitment-description,
+.verification-description {
   margin: 12px 0;
   color: var(--text-secondary, #969ba6);
   font-size: 13px;
