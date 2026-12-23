@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import AIHelpBot from '@/components/AIHelpBot.vue'
 
@@ -28,6 +28,38 @@ const computerMove = computed(() =>
 
 const canChooseMove = computed(() => gameStore.isValidConfiguration && gameStore.isRoundActive)
 
+const verificationData = computed(() => ({
+  algorithm: 'HMAC-SHA256',
+  version: 1,
+  commitmentHash: gameStore.commitmentHash,
+  computerMoveId: gameStore.computerMoveId,
+  secretKey: gameStore.secretKey,
+  nonce: gameStore.nonce,
+  moveIds: gameStore.roundMoveIds,
+}))
+
+const revealedVerificationFields = computed(() => [
+  { label: 'Computer Move ID', value: gameStore.computerMoveId },
+  { label: 'Secret Key', value: gameStore.secretKey },
+  { label: 'Move IDs', value: gameStore.roundMoveIds },
+  { label: 'Original Commitment Hash', value: gameStore.commitmentHash },
+])
+
+const copyFeedback = ref('')
+
+async function copyValue(label, value) {
+  try {
+    await navigator.clipboard.writeText(value)
+    copyFeedback.value = `${label} copied.`
+  } catch {
+    copyFeedback.value = `Could not copy ${label.toLowerCase()}. Check clipboard permissions and try again.`
+  }
+}
+
+function copyVerificationData() {
+  return copyValue('Verification data', JSON.stringify(verificationData.value, null, 2))
+}
+
 onMounted(async () => {
   if (
     !gameStore.result &&
@@ -48,11 +80,86 @@ onMounted(async () => {
 
     <section
       v-if="gameStore.commitmentHash"
-      class="commitment"
-      aria-label="Computer commitment hash"
+      class="verification-data"
+      aria-label="Verification data"
     >
-      <span>Commitment</span>
-      <code>{{ gameStore.commitmentHash }}</code>
+      <div class="verification-heading">
+        <div>
+          <h2>Verification data</h2>
+          <p>Computer committed to its move before you chose.</p>
+        </div>
+        <button
+          class="copy-button"
+          type="button"
+          @click="copyValue('Commitment hash', gameStore.commitmentHash)"
+        >
+          Copy hash
+        </button>
+      </div>
+
+      <div class="verification-row commitment-row">
+        <span>Commitment Hash</span>
+        <code>{{ gameStore.commitmentHash }}</code>
+      </div>
+
+      <template v-if="gameStore.isRevealed">
+        <div class="verification-fields">
+          <div
+            v-for="field in revealedVerificationFields"
+            :key="field.label"
+            class="verification-row"
+          >
+            <span>{{ field.label }}</span>
+            <code>
+              <template v-if="Array.isArray(field.value)">
+                <template v-for="(moveId, index) in field.value" :key="`${moveId}-${index}`">
+                  <span v-if="index > 0">, </span>{{ moveId }}
+                </template>
+              </template>
+              <template v-else>{{ field.value }}</template>
+            </code>
+            <button
+              class="copy-button"
+              type="button"
+              @click="
+                copyValue(
+                  field.label,
+                  Array.isArray(field.value) ? field.value.join(', ') : field.value,
+                )
+              "
+            >
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <button class="copy-json-button" type="button" @click="copyVerificationData">
+          Copy verification JSON
+        </button>
+
+        <details class="independent-verification">
+          <summary>How to verify independently</summary>
+          <p>
+            Use the copied JSON and the revealed Secret Key (hex-decoded as key bytes) to calculate
+            an HMAC-SHA256 over this exact message:
+          </p>
+          <pre><code>JSON.stringify({
+  version: 1,
+  moveId: computerMoveId,
+  moveIds,
+  nonce
+})</code></pre>
+          <p>
+            The calculated HMAC must match the Original Commitment Hash. This proves the revealed
+            data matches the commitment published before you made a move; it does not prove that the
+            computer selected its move randomly.
+          </p>
+        </details>
+      </template>
+
+      <p v-if="copyFeedback" class="copy-feedback" role="status" aria-live="polite">
+        {{ copyFeedback }}
+      </p>
     </section>
 
     <section aria-label="Available moves">
@@ -103,8 +210,8 @@ onMounted(async () => {
 
       <p v-if="gameStore.isRevealed" class="verification-result">
         <template v-if="gameStore.verificationResult === null">Checking fairness...</template>
-        <template v-else-if="gameStore.verificationResult">Fairness verified</template>
-        <template v-else>Fairness verification failed</template>
+        <template v-else-if="gameStore.verificationResult">Verification passed</template>
+        <template v-else>Verification failed</template>
       </p>
     </section>
 
@@ -145,26 +252,126 @@ onMounted(async () => {
   font-size: 13px;
 }
 
-.commitment {
+.verification-data {
   margin-bottom: 14px;
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  padding: 14px;
   border: 1px solid #343740;
   border-radius: 6px;
   background: #191c23;
+}
+
+.verification-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.verification-heading h2 {
+  margin: 0;
+  color: #f1f1f2;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.verification-heading p,
+.verification-row > span {
   color: #969ba6;
   font-size: 12px;
 }
 
-.commitment code {
+.verification-heading p {
+  margin: 4px 0 0;
+}
+
+.verification-row {
   min-width: 0;
-  overflow: hidden;
+  padding: 10px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  border-top: 1px solid #343740;
+}
+
+.commitment-row {
+  margin-top: 12px;
+}
+
+.verification-row > span {
+  grid-column: 1;
+}
+
+.verification-row code {
+  min-width: 0;
+  grid-column: 1;
+  overflow-wrap: anywhere;
   color: #c3becf;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 12px;
+}
+
+.verification-row .copy-button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.copy-button,
+.copy-json-button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #454956;
+  border-radius: 5px;
+  background: #22252d;
+  color: #d3d5dc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.copy-button:hover,
+.copy-json-button:hover {
+  border-color: #8175f5;
+  color: #f1f1f2;
+}
+
+.copy-json-button {
+  margin-top: 10px;
+}
+
+.independent-verification {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #343740;
+  color: #c3c6ce;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.independent-verification summary {
+  color: #b9b0ff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.independent-verification p {
+  margin: 10px 0;
+}
+
+.independent-verification pre {
+  margin: 0;
+  padding: 10px;
+  overflow-x: auto;
+  border: 1px solid #343740;
+  border-radius: 5px;
+  background: #14161c;
+  color: #c3becf;
+  font-size: 12px;
+}
+
+.copy-feedback {
+  margin: 10px 0 0;
+  color: #b9b0ff;
+  font-size: 12px;
 }
 
 .move-grid {
@@ -325,16 +532,6 @@ onMounted(async () => {
 @media (max-width: 520px) {
   .game-main {
     padding: 28px 16px 36px;
-  }
-
-  .commitment {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .commitment code {
-    width: 100%;
   }
 
   .move-grid {

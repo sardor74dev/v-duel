@@ -93,6 +93,45 @@ describe('commitments', () => {
       }),
     ).toBe(false)
   })
+
+  it('rejects changes to every exported commitment input', async () => {
+    const moveIds = ['rock', 'paper', 'scissors']
+    const commitment = await createCommitment('rock', moveIds)
+    const exportedData = {
+      commitmentHash: commitment.hash,
+      computerMoveId: 'rock',
+      secretKey: commitment.key,
+      nonce: commitment.nonce,
+      moveIds,
+    }
+
+    async function verifyExport(data) {
+      return verifyCommitment({
+        moveId: data.computerMoveId,
+        moveIds: data.moveIds,
+        nonce: data.nonce,
+        key: data.secretKey,
+        expectedHash: data.commitmentHash,
+      })
+    }
+
+    expect(await verifyExport(exportedData)).toBe(true)
+    expect(
+      await verifyExport({
+        ...exportedData,
+        commitmentHash: `${commitment.hash[0] === '0' ? '1' : '0'}${commitment.hash.slice(1)}`,
+      }),
+    ).toBe(false)
+    expect(await verifyExport({ ...exportedData, computerMoveId: 'paper' })).toBe(false)
+    expect(
+      await verifyExport({
+        ...exportedData,
+        secretKey: `${commitment.key[0] === '0' ? '1' : '0'}${commitment.key.slice(1)}`,
+      }),
+    ).toBe(false)
+    expect(await verifyExport({ ...exportedData, nonce: `${commitment.nonce}00` })).toBe(false)
+    expect(await verifyExport({ ...exportedData, moveIds: [...moveIds, 'lizard'] })).toBe(false)
+  })
 })
 
 describe('game store', () => {
@@ -112,6 +151,13 @@ describe('game store', () => {
     expect(store.isRoundActive).toBe(false)
     expect(store.isRevealed).toBe(true)
     expect(store.verificationResult).toBe(true)
+
+    await store.startRound()
+
+    expect(store.result).toBe(null)
+    expect(store.isRevealed).toBe(false)
+    expect(store.verificationResult).toBe(null)
+    expect(store.isRoundActive).toBe(true)
   })
 
   it('rejects round actions for invalid configurations', async () => {
